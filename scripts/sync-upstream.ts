@@ -214,36 +214,21 @@ function applyCustomizations(): void {
   for (const custom of syncConfig.customizations) {
     const filePath = path.join(ROOT, custom.file);
     if (!fs.existsSync(filePath)) {
-      warn(`Customization target not found: ${custom.file}`);
-      continue;
+      throw new Error(`Customization target not found: ${custom.file}`);
     }
 
     let content = fs.readFileSync(filePath, "utf-8");
-    let applied = 0;
 
     for (const rule of custom.replacements) {
-      const { find } = rule;
-
-      if (typeof find === "string") {
-        if (content.includes(find)) {
-          content = content.replace(find, rule.replace);
-          applied++;
-        } else {
-          warn(`Customization pattern not found in ${custom.file}: "${find}"`);
-        }
-      } else {
-        const before = content;
-        content = content.replace(find, rule.replace);
-        if (content !== before) {
-          applied++;
-        }
+      const before = content;
+      content = content.replace(rule.find, rule.replace);
+      if (content === before) {
+        throw new Error(`Customization pattern not found in ${custom.file}: ${rule.find}`);
       }
     }
 
     fs.writeFileSync(filePath, content, "utf-8");
-    if (applied > 0) {
-      success(`Applied ${applied} customizations to ${custom.file}`);
-    }
+    success(`Applied ${custom.replacements.length} customizations to ${custom.file}`);
   }
 }
 
