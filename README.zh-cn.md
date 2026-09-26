@@ -733,6 +733,52 @@ export default kirklin({
 npm i -D @angular-eslint/eslint-plugin @angular-eslint/eslint-plugin-template @angular-eslint/template-parser
 ```
 
+#### Anti-Slop
+
+> [!WARNING]
+> 实验性功能：启用哪些规则由本配置自行挑选和维护，任何版本都可能调整，不受语义化版本约束。
+
+AI 编程助手常常写出一些价值不高的代码。要防范这类写法，您可以显式开启 anti-slop 规则：
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin({
+  antislop: true,
+});
+```
+
+它会启用 [`eslint-plugin-slop`](https://github.com/antfu/eslint-plugin-slop)，以及从 [`eslint-plugin-sonarjs`](https://github.com/SonarSource/SonarJS) 中挑选的一部分规则，这部分规则主要针对冗余和重复的代码。
+
+您可以分别开关这两个插件，也可以给 `eslint-plugin-slop` 传入选项：
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin({
+  antislop: {
+    sonarjs: false,
+    /**
+     * 传入对象会启用 `eslint-plugin-slop`，并通过 `settings.slop` 转交给它，
+     * 例如只检查最近改动过的代码
+     */
+    slop: {
+      inspection: { mode: "recent-changes", tracebackCommits: 5 },
+    },
+  },
+});
+```
+
+运行 `npx eslint` 应该会提示您安装所需的依赖项，否则，您可以手动安装它们：
+
+```bash
+npm i -D eslint-plugin-slop eslint-plugin-sonarjs
+```
+
+ESLint 每次只检查单个文件，所以我们建议搭配 [`jscpd`](https://github.com/kucherenko/jscpd) 检查跨文件的复制粘贴，搭配 [`knip`](https://knip.dev) 找出没有用到的文件、依赖和导出。
+
 ### 可选规则
 
 此配置还提供了一些用于扩展用途的可选插件/规则。
