@@ -50,7 +50,7 @@ export async function svelte(
         parserOptions: {
           extraFileExtensions: [".svelte"],
           parser: options.typescript
-            ? await interopDefault(import("@typescript-eslint/parser")) as any
+            ? await interopDefault(import("@typescript-eslint/parser"))
             : null,
         },
       },

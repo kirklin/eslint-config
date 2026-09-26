@@ -7,6 +7,7 @@ import { findUpSync } from "find-up-simple";
 import { isPackageExists } from "local-pkg";
 import {
   angular,
+  antislop,
   astro,
   command,
   comments,
@@ -82,12 +83,14 @@ export const defaultPluginRenaming = {
  * @returns {Promise<TypedFlatConfigItem[]>}
  *  The merged ESLint configurations.
  */
+// eslint-disable-next-line sonarjs/cognitive-complexity
 export function kirklin(
   options: OptionsConfig & Omit<TypedFlatConfigItem, "files" | "ignores"> = {},
   ...userConfigs: Awaitable<TypedFlatConfigItem | TypedFlatConfigItem[] | FlatConfigComposer<any, any> | Linter.Config[]>[]
 ): FlatConfigComposer<TypedFlatConfigItem, ConfigNames> {
   const {
     angular: enableAngular = false,
+    antislop: enableAntislop = false,
     astro: enableAstro = false,
     autoRenamePlugins = true,
     componentExts = [],
@@ -231,6 +234,17 @@ export function kirklin(
     );
   }
 
+  // Registered after the TypeScript config so its `ts/no-explicit-any` override takes effect
+  if (enableAntislop) {
+    configs.push(
+      antislop({
+        ...resolveSubOptions(options, "antislop"),
+        overrides: getOverrides(options, "antislop"),
+        typescript: !!enableTypeScript,
+      }),
+    );
+  }
+
   if (stylisticOptions) {
     configs.push(
       stylistic({
@@ -347,6 +361,7 @@ export function kirklin(
       pnpm({
         isInEditor,
         json: options.jsonc !== false,
+        stylistic: stylisticOptions,
         yaml: options.yaml !== false,
         ...optionsPnpm,
       }),
@@ -414,6 +429,7 @@ export function kirklin(
   composer = composer
     .append(
       ...configs,
+
       ...userConfigs as any,
     );
 
@@ -463,7 +479,7 @@ export function getOverrides<K extends keyof OptionsConfig>(
 ): Partial<Linter.RulesRecord & RuleOptions> {
   const sub = resolveSubOptions(options, key);
   return {
-    ...(options.overrides as any)?.[key],
+    ...(options.overrides as Record<string, TypedFlatConfigItem["rules"]> | undefined)?.[key],
     ..."overrides" in sub
       ? sub.overrides
       : {},

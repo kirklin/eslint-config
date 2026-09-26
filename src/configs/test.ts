@@ -4,7 +4,7 @@ import { GLOB_TESTS } from "../globs";
 import { interopDefault } from "../utils";
 
 // Hold the reference so we don't redeclare the plugin on each call
-let _pluginTest: any;
+let _pluginTest: unknown;
 
 export async function test(
   options: OptionsFiles & OptionsIsInEditor & OptionsOverrides = {},

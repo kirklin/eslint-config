@@ -33,7 +33,7 @@
     "build": "nr gen && tsdown --clean --dts",
     "stub": "tsdown",
     "dev": "npx @eslint/config-inspector --config eslint.config.ts",
-    "build:inspector": "pnpm build && npx @eslint/config-inspector build --config eslint.config.ts --out-dir ./.eslint-config-inspector",
+    "build:inspector": "pnpm build && npx @eslint/config-inspector build --stats --config eslint.config.ts --out-dir ./.eslint-config-inspector",
     "watch": "tsdown --watch",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
@@ -54,13 +54,16 @@
     "@next/eslint-plugin-next": ">=15.0.0",
     "@prettier/plugin-xml": "^3.4.1",
     "@unocss/eslint-plugin": ">=0.50.0",
-    "astro-eslint-parser": "^1.0.2",
+    "astro-eslint-parser": ">=1.0.2",
     "eslint": "^9.10.0 || ^10.0.0",
     "eslint-plugin-astro": ">=1.2.0",
+    "eslint-plugin-erasable-syntax-only": "^0.7.1",
     "eslint-plugin-format": ">=0.1.0",
     "eslint-plugin-jsx-a11y": ">=6.10.2",
     "eslint-plugin-react-refresh": "^0.5.0",
-    "eslint-plugin-solid": "^0.14.3",
+    "eslint-plugin-slop": ">=0.1.1",
+    "eslint-plugin-solid": "^0.17.0",
+    "eslint-plugin-sonarjs": ">=4.0.0",
     "eslint-plugin-svelte": ">=2.35.1",
     "eslint-plugin-vuejs-accessibility": "^2.4.1",
     "prettier-plugin-astro": "^0.14.0",
@@ -95,6 +98,9 @@
     "eslint-plugin-astro": {
       "optional": true
     },
+    "eslint-plugin-erasable-syntax-only": {
+      "optional": true
+    },
     "eslint-plugin-format": {
       "optional": true
     },
@@ -104,7 +110,13 @@
     "eslint-plugin-react-refresh": {
       "optional": true
     },
+    "eslint-plugin-slop": {
+      "optional": true
+    },
     "eslint-plugin-solid": {
+      "optional": true
+    },
+    "eslint-plugin-sonarjs": {
       "optional": true
     },
     "eslint-plugin-svelte": {
@@ -184,11 +196,12 @@
     "eslint-plugin-format": "catalog:peer",
     "eslint-plugin-jsx-a11y": "catalog:peer",
     "eslint-plugin-react-refresh": "catalog:peer",
+    "eslint-plugin-slop": "catalog:peer",
     "eslint-plugin-solid": "catalog:peer",
+    "eslint-plugin-sonarjs": "catalog:peer",
     "eslint-plugin-svelte": "catalog:peer",
     "eslint-plugin-vuejs-accessibility": "catalog:peer",
     "eslint-typegen": "catalog:dev",
-    "execa": "catalog:dev",
     "find-up-simple": "catalog:inline",
     "jiti": "catalog:dev",
     "lint-staged": "catalog:dev",
@@ -198,6 +211,7 @@
     "simple-git-hooks": "catalog:dev",
     "svelte": "catalog:peer",
     "svelte-eslint-parser": "catalog:peer",
+    "tinyexec": "catalog:dev",
     "tinyglobby": "catalog:dev",
     "tsdown": "catalog:dev",
     "tsdown-stale-guard": "catalog:dev",
@@ -224,17 +238,6 @@
     "*": "eslint --fix"
   },
   "inlinedDependencies": {
-    "@eslint-community/eslint-utils": "4.9.1",
-    "@typescript-eslint/scope-manager": "8.64.0",
-    "@typescript-eslint/types": "8.64.0",
-    "@typescript-eslint/utils": "8.64.0",
-    "@typescript-eslint/visitor-keys": "8.64.0",
-    "cached-factory": "0.3.0",
-    "eslint-plugin-erasable-syntax-only": "0.4.2",
-    "eslint-visitor-keys": [
-      "3.4.3",
-      "5.0.1"
-    ],
     "find-up-simple": "1.0.1"
   }
 }

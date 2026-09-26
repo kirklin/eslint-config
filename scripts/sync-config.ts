@@ -1,5 +1,5 @@
 /**
- * Sync configuration — defines all transformation rules for converting
+ * Sync configuration: defines all transformation rules for converting
  * antfu/eslint-config source code into kirklin/eslint-config.
  *
  * This file is the single source of truth for all brand replacements
@@ -62,7 +62,7 @@ export const syncConfig: SyncConfig = {
   ],
 
   // ── Brand replacements ───────────────────────────────────────────────
-  // Applied in order. Order matters — longer/more-specific patterns first.
+  // Applied in order, so longer and more specific patterns come first.
   //
   // IMPORTANT: These only replace references to "eslint-config" itself.
   // References to other antfu projects (e.g. @antfu/install-pkg,

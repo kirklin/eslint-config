@@ -14,6 +14,8 @@
  *   7. Runs eslint --fix to unify code style
  */
 
+/* eslint-disable sonarjs/cognitive-complexity */
+
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -77,8 +79,8 @@ function fetchUpstream(ref: string): void {
     run("git fetch origin", UPSTREAM_DIR);
   }
 
-  // A branch name must resolve to the freshly fetched remote-tracking ref —
-  // the local branch in the temp clone stays stale after `git fetch`.
+  // A branch name must resolve to the freshly fetched remote-tracking ref,
+  // because the local branch in the temp clone stays stale after `git fetch`.
   const checkoutRef = ref === syncConfig.upstream.branch ? `origin/${ref}` : ref;
   log(`Checking out ref: ${checkoutRef}`);
   // Leave exactly the ref's tree, so files upstream deleted are not copied back
@@ -155,7 +157,7 @@ function applyBrandReplacements(files: string[]): void {
 
     for (const rule of syncConfig.brandReplacements) {
       if (typeof rule.find === "string") {
-        // String replacement — replace all occurrences
+        // String replacement: replace all occurrences
         while (content.includes(rule.find)) {
           content = content.replace(rule.find, rule.replace);
         }
@@ -220,18 +222,18 @@ function applyCustomizations(): void {
     let applied = 0;
 
     for (const rule of custom.replacements) {
-      const findStr = typeof rule.find === "string" ? rule.find : rule.find;
+      const { find } = rule;
 
-      if (typeof findStr === "string") {
-        if (content.includes(findStr)) {
-          content = content.replace(findStr, rule.replace);
+      if (typeof find === "string") {
+        if (content.includes(find)) {
+          content = content.replace(find, rule.replace);
           applied++;
         } else {
-          warn(`Customization pattern not found in ${custom.file}: "${findStr}"`);
+          warn(`Customization pattern not found in ${custom.file}: "${find}"`);
         }
       } else {
         const before = content;
-        content = content.replace(findStr, rule.replace);
+        content = content.replace(find, rule.replace);
         if (content !== before) {
           applied++;
         }
@@ -483,7 +485,7 @@ function isInsideString(content: string, pos: number): boolean {
 
     // Not inside string or comment
     if (ch === "/" && next === "/") {
-      // Line comment — skip to end of line
+      // Line comment: skip to end of line
       const eol = content.indexOf("\n", i);
       if (eol === -1 || eol >= pos) {
         return true;
@@ -626,7 +628,7 @@ function mergeWorkspaceYaml(): void {
     content = mergeWorkspaceVersions(content, ourContent);
   }
 
-  // Drop catalog entries for deps we strip from package.json — they would
+  // Drop catalog entries for deps we strip from package.json, which would
   // trip pnpm/yaml-no-unused-catalog-item
   for (const dep of syncConfig.removeFromPackageJson.devDependencies) {
     const escaped = dep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

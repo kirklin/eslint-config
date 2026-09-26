@@ -418,6 +418,7 @@
     ],
     "rules": [
       "erasable-syntax-only/enums",
+      "erasable-syntax-only/export-aliases",
       "erasable-syntax-only/import-aliases",
       "erasable-syntax-only/namespaces",
       "erasable-syntax-only/parameter-properties",
@@ -916,6 +917,21 @@
     "languageOptions": {
       "parser": "yaml-eslint-parser",
     },
+    "name": "kirklin/pnpm/pnpm-workspace-yaml-stylistic",
+    "plugins": [
+      "pnpm",
+    ],
+    "rules": [
+      "pnpm/yaml-blank-lines",
+    ],
+  },
+  {
+    "files": [
+      "pnpm-workspace.yaml",
+    ],
+    "languageOptions": {
+      "parser": "yaml-eslint-parser",
+    },
     "name": "kirklin/pnpm/pnpm-workspace-yaml-sort",
     "plugins": [
       "yaml",
@@ -955,6 +971,7 @@
       "yaml/flow-sequence-bracket-spacing",
       "yaml/indent",
       "yaml/key-spacing",
+      "yaml/no-multiple-empty-lines",
       "yaml/no-tab-indent",
       "yaml/quotes",
       "yaml/spaced-comment",

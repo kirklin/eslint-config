@@ -509,9 +509,74 @@
     ],
     "rules": [
       "erasable-syntax-only/enums",
+      "erasable-syntax-only/export-aliases",
       "erasable-syntax-only/import-aliases",
       "erasable-syntax-only/namespaces",
       "erasable-syntax-only/parameter-properties",
+    ],
+  },
+  {
+    "name": "kirklin/antislop/setup",
+    "plugins": [
+      "slop",
+      "sonarjs",
+    ],
+  },
+  {
+    "files": [
+      "**/*.?([cm])[jt]s?(x)",
+      "**/*.{c,le,sc}ss",
+      "**/*.json",
+      "**/*.json5",
+      "**/*.md",
+      "**/*.svelte?(.{js,ts})",
+      "**/*.vue",
+      "**/*.y?(a)ml",
+      "**/*.xml",
+      "**/*.htm?(l)",
+      "**/*.jsonc",
+      "**/*.toml",
+      "**/*.{g,graph}ql",
+    ],
+    "ignores": [
+      "**/*.md/**/*.?([cm])[jt]s?(x)",
+    ],
+    "name": "kirklin/antislop/rules/universal",
+    "rules": [
+      "slop/no-em-dash",
+    ],
+  },
+  {
+    "files": [
+      "**/*.?([cm])[jt]s?(x)",
+    ],
+    "name": "kirklin/antislop/rules/javascript",
+    "rules": [
+      "slop/max-comment-length",
+      "slop/no-chained-type-assertions",
+      "slop/no-jargon",
+      "slop/no-trivial-functions",
+      "slop/no-trivial-type-aliases",
+      "slop/prefer-jsdoc",
+      "sonarjs/cognitive-complexity",
+      "sonarjs/no-all-duplicated-branches",
+      "sonarjs/no-collapsible-if",
+      "sonarjs/no-commented-code",
+      "sonarjs/no-dead-store",
+      "sonarjs/no-duplicated-branches",
+      "sonarjs/no-element-overwrite",
+      "sonarjs/no-empty-collection",
+      "sonarjs/no-gratuitous-expressions",
+      "sonarjs/no-identical-conditions",
+      "sonarjs/no-identical-expressions",
+      "sonarjs/no-identical-functions",
+      "sonarjs/no-invariant-returns",
+      "sonarjs/no-inverted-boolean-check",
+      "sonarjs/no-redundant-boolean",
+      "sonarjs/no-redundant-jump",
+      "sonarjs/no-unused-collection",
+      "sonarjs/no-use-of-empty-return-value",
+      "sonarjs/prefer-single-boolean-return",
     ],
   },
   {
@@ -1068,6 +1133,7 @@
       "next/no-head-element",
       "next/no-html-link-for-pages",
       "next/no-img-element",
+      "next/no-location-assign-relative-destination",
       "next/no-page-custom-font",
       "next/no-styled-jsx-in-document",
       "next/no-sync-scripts",
@@ -1416,6 +1482,21 @@
     "languageOptions": {
       "parser": "yaml-eslint-parser",
     },
+    "name": "kirklin/pnpm/pnpm-workspace-yaml-stylistic",
+    "plugins": [
+      "pnpm",
+    ],
+    "rules": [
+      "pnpm/yaml-blank-lines",
+    ],
+  },
+  {
+    "files": [
+      "pnpm-workspace.yaml",
+    ],
+    "languageOptions": {
+      "parser": "yaml-eslint-parser",
+    },
     "name": "kirklin/pnpm/pnpm-workspace-yaml-sort",
     "plugins": [
       "yaml",
@@ -1455,6 +1536,7 @@
       "yaml/flow-sequence-bracket-spacing",
       "yaml/indent",
       "yaml/key-spacing",
+      "yaml/no-multiple-empty-lines",
       "yaml/no-tab-indent",
       "yaml/quotes",
       "yaml/spaced-comment",

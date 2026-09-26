@@ -22,7 +22,7 @@ export async function jsonc(
     {
       name: "kirklin/jsonc/setup",
       plugins: {
-        jsonc: pluginJsonc as any,
+        jsonc: pluginJsonc,
       },
     },
     {

@@ -21,30 +21,223 @@ function mergePrettierOptions(
   };
 }
 
-export async function formatters(
-  options: OptionsFormatters | true = {},
-  stylistic: StylisticConfig = {},
-): Promise<TypedFlatConfigItem[]> {
-  if (options === true) {
-    const isPrettierPluginXmlInScope = isPackageInScope("@prettier/plugin-xml");
-    options = {
-      astro: isPackageInScope("prettier-plugin-astro"),
-      css: true,
-      graphql: true,
-      html: true,
-      markdown: true,
-      slidev: isPackageExists("@slidev/cli"),
-      svg: isPrettierPluginXmlInScope,
-      xml: isPrettierPluginXmlInScope,
-    };
+function buildCssConfigs(prettierOptions: VendoredPrettierOptions): TypedFlatConfigItem[] {
+  return ([
+    [[GLOB_CSS, GLOB_POSTCSS], "css", "kirklin/formatter/css"],
+    [[GLOB_SCSS], "scss", "kirklin/formatter/scss"],
+    [[GLOB_LESS], "less", "kirklin/formatter/less"],
+  ] as const).map(([files, parser, name]) => ({
+    files: [...files],
+    languageOptions: {
+      parser: parserPlain,
+    },
+    name,
+    rules: {
+      "format/prettier": [
+        "error",
+        mergePrettierOptions(prettierOptions, { parser }),
+      ],
+    },
+  }));
+}
+
+function buildXmlLikeConfig(
+  prettierOptions: VendoredPrettierOptions,
+  prettierXmlOptions: VendoredPrettierOptions,
+  files: string[],
+  name: string,
+): TypedFlatConfigItem {
+  return {
+    files,
+    languageOptions: {
+      parser: parserPlain,
+    },
+    name,
+    rules: {
+      "format/prettier": [
+        "error",
+        mergePrettierOptions({ ...prettierXmlOptions, ...prettierOptions }, {
+          parser: "xml",
+          plugins: [
+            "@prettier/plugin-xml",
+          ],
+        }),
+      ],
+    },
+  };
+}
+
+function buildMarkdownConfigs(
+  options: OptionsFormatters,
+  prettierOptions: VendoredPrettierOptions,
+  dprintOptions: Record<string, unknown>,
+): TypedFlatConfigItem[] {
+  const formater = options.markdown === true
+    ? "prettier"
+    : options.markdown;
+
+  const GLOB_SLIDEV = !options.slidev
+    ? []
+    : options.slidev === true
+      ? ["**/slides.md"]
+      : options.slidev.files;
+
+  const configs: TypedFlatConfigItem[] = [
+    {
+      files: [GLOB_MARKDOWN],
+      ignores: GLOB_SLIDEV,
+      languageOptions: {
+        parser: parserPlain,
+      },
+      name: "kirklin/formatter/markdown",
+      rules: {
+        [`format/${formater}`]: [
+          "error",
+          formater === "prettier"
+            ? mergePrettierOptions(prettierOptions, {
+                embeddedLanguageFormatting: "off",
+                parser: "markdown",
+              })
+            : {
+                ...dprintOptions,
+                language: "markdown",
+              },
+        ],
+      },
+    },
+  ];
+
+  if (options.slidev) {
+    configs.push({
+      files: GLOB_SLIDEV,
+      languageOptions: {
+        parser: parserPlain,
+      },
+      name: "kirklin/formatter/slidev",
+      rules: {
+        "format/prettier": [
+          "error",
+          mergePrettierOptions(prettierOptions, {
+            embeddedLanguageFormatting: "off",
+            parser: "slidev",
+            plugins: [
+              "prettier-plugin-slidev",
+            ],
+          }),
+        ],
+      },
+    });
   }
 
-  await ensurePackages([
+  return configs;
+}
+
+function buildAstroConfigs(prettierOptions: VendoredPrettierOptions): TypedFlatConfigItem[] {
+  return [
+    {
+      files: [GLOB_ASTRO],
+      languageOptions: {
+        parser: parserPlain,
+      },
+      name: "kirklin/formatter/astro",
+      rules: {
+        "format/prettier": [
+          "error",
+          mergePrettierOptions(prettierOptions, {
+            parser: "astro",
+            plugins: [
+              "prettier-plugin-astro",
+            ],
+          }),
+        ],
+      },
+    },
+    {
+      files: [GLOB_ASTRO, GLOB_ASTRO_TS],
+      name: "kirklin/formatter/astro/disables",
+      rules: {
+        "style/arrow-parens": "off",
+        "style/block-spacing": "off",
+        "style/comma-dangle": "off",
+        "style/indent": "off",
+        "style/no-multi-spaces": "off",
+        "style/quotes": "off",
+        "style/semi": "off",
+      },
+    },
+  ];
+}
+
+function resolveFormattersOptions(options: OptionsFormatters | true): OptionsFormatters {
+  if (options !== true) {
+    return options;
+  }
+
+  const isPrettierPluginXmlInScope = isPackageInScope("@prettier/plugin-xml");
+  return {
+    astro: isPackageInScope("prettier-plugin-astro"),
+    css: true,
+    graphql: true,
+    html: true,
+    markdown: true,
+    slidev: isPackageExists("@slidev/cli"),
+    svg: isPrettierPluginXmlInScope,
+    xml: isPrettierPluginXmlInScope,
+  };
+}
+
+function buildHtmlConfig(prettierOptions: VendoredPrettierOptions): TypedFlatConfigItem {
+  return {
+    files: [GLOB_HTML],
+    languageOptions: {
+      parser: parserPlain,
+    },
+    name: "kirklin/formatter/html",
+    rules: {
+      "format/prettier": [
+        "error",
+        mergePrettierOptions(prettierOptions, {
+          parser: "html",
+        }),
+      ],
+    },
+  };
+}
+
+function buildGraphqlConfig(prettierOptions: VendoredPrettierOptions): TypedFlatConfigItem {
+  return {
+    files: [GLOB_GRAPHQL],
+    languageOptions: {
+      parser: parserPlain,
+    },
+    name: "kirklin/formatter/graphql",
+    rules: {
+      "format/prettier": [
+        "error",
+        mergePrettierOptions(prettierOptions, {
+          parser: "graphql",
+        }),
+      ],
+    },
+  };
+}
+
+function getFormattersPackagesToEnsure(options: OptionsFormatters): (string | undefined)[] {
+  return [
     "eslint-plugin-format",
     options.markdown && options.slidev ? "prettier-plugin-slidev" : undefined,
     options.astro ? "prettier-plugin-astro" : undefined,
     (options.xml || options.svg) ? "@prettier/plugin-xml" : undefined,
-  ]);
+  ];
+}
+
+export async function formatters(
+  rawOptions: OptionsFormatters | true = {},
+  stylistic: StylisticConfig = {},
+): Promise<TypedFlatConfigItem[]> {
+  const options = resolveFormattersOptions(rawOptions);
+
+  await ensurePackages(getFormattersPackagesToEnsure(options));
 
   if (options.slidev && options.markdown !== true && options.markdown !== "prettier") {
     throw new Error("`slidev` option only works when `markdown` is enabled with `prettier`");
@@ -100,222 +293,31 @@ export async function formatters(
   ];
 
   if (options.css) {
-    configs.push(
-      {
-        files: [GLOB_CSS, GLOB_POSTCSS],
-        languageOptions: {
-          parser: parserPlain,
-        },
-        name: "kirklin/formatter/css",
-        rules: {
-          "format/prettier": [
-            "error",
-            mergePrettierOptions(prettierOptions, {
-              parser: "css",
-            }),
-          ],
-        },
-      },
-      {
-        files: [GLOB_SCSS],
-        languageOptions: {
-          parser: parserPlain,
-        },
-        name: "kirklin/formatter/scss",
-        rules: {
-          "format/prettier": [
-            "error",
-            mergePrettierOptions(prettierOptions, {
-              parser: "scss",
-            }),
-          ],
-        },
-      },
-      {
-        files: [GLOB_LESS],
-        languageOptions: {
-          parser: parserPlain,
-        },
-        name: "kirklin/formatter/less",
-        rules: {
-          "format/prettier": [
-            "error",
-            mergePrettierOptions(prettierOptions, {
-              parser: "less",
-            }),
-          ],
-        },
-      },
-    );
+    configs.push(...buildCssConfigs(prettierOptions));
   }
 
   if (options.html) {
-    configs.push({
-      files: [GLOB_HTML],
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/html",
-      rules: {
-        "format/prettier": [
-          "error",
-          mergePrettierOptions(prettierOptions, {
-            parser: "html",
-          }),
-        ],
-      },
-    });
+    configs.push(buildHtmlConfig(prettierOptions));
   }
 
   if (options.xml) {
-    configs.push({
-      files: [GLOB_XML],
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/xml",
-      rules: {
-        "format/prettier": [
-          "error",
-          mergePrettierOptions({ ...prettierXmlOptions, ...prettierOptions }, {
-            parser: "xml",
-            plugins: [
-              "@prettier/plugin-xml",
-            ],
-          }),
-        ],
-      },
-    });
+    configs.push(buildXmlLikeConfig(prettierOptions, prettierXmlOptions, [GLOB_XML], "kirklin/formatter/xml"));
   }
+
   if (options.svg) {
-    configs.push({
-      files: [GLOB_SVG],
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/svg",
-      rules: {
-        "format/prettier": [
-          "error",
-          mergePrettierOptions({ ...prettierXmlOptions, ...prettierOptions }, {
-            parser: "xml",
-            plugins: [
-              "@prettier/plugin-xml",
-            ],
-          }),
-        ],
-      },
-    });
+    configs.push(buildXmlLikeConfig(prettierOptions, prettierXmlOptions, [GLOB_SVG], "kirklin/formatter/svg"));
   }
 
   if (options.markdown) {
-    const formater = options.markdown === true
-      ? "prettier"
-      : options.markdown;
-
-    const GLOB_SLIDEV = !options.slidev
-      ? []
-      : options.slidev === true
-        ? ["**/slides.md"]
-        : options.slidev.files;
-
-    configs.push({
-      files: [GLOB_MARKDOWN],
-      ignores: GLOB_SLIDEV,
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/markdown",
-      rules: {
-        [`format/${formater}`]: [
-          "error",
-          formater === "prettier"
-            ? mergePrettierOptions(prettierOptions, {
-                embeddedLanguageFormatting: "off",
-                parser: "markdown",
-              })
-            : {
-                ...dprintOptions,
-                language: "markdown",
-              },
-        ],
-      },
-    });
-
-    if (options.slidev) {
-      configs.push({
-        files: GLOB_SLIDEV,
-        languageOptions: {
-          parser: parserPlain,
-        },
-        name: "kirklin/formatter/slidev",
-        rules: {
-          "format/prettier": [
-            "error",
-            mergePrettierOptions(prettierOptions, {
-              embeddedLanguageFormatting: "off",
-              parser: "slidev",
-              plugins: [
-                "prettier-plugin-slidev",
-              ],
-            }),
-          ],
-        },
-      });
-    }
+    configs.push(...buildMarkdownConfigs(options, prettierOptions, dprintOptions));
   }
 
   if (options.astro) {
-    configs.push({
-      files: [GLOB_ASTRO],
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/astro",
-      rules: {
-        "format/prettier": [
-          "error",
-          mergePrettierOptions(prettierOptions, {
-            parser: "astro",
-            plugins: [
-              "prettier-plugin-astro",
-            ],
-          }),
-        ],
-      },
-    });
-
-    configs.push({
-      files: [GLOB_ASTRO, GLOB_ASTRO_TS],
-      name: "kirklin/formatter/astro/disables",
-      rules: {
-        "style/arrow-parens": "off",
-        "style/block-spacing": "off",
-        "style/comma-dangle": "off",
-        "style/indent": "off",
-        "style/no-multi-spaces": "off",
-        "style/quotes": "off",
-        "style/semi": "off",
-      },
-    });
+    configs.push(...buildAstroConfigs(prettierOptions));
   }
 
   if (options.graphql) {
-    configs.push({
-      files: [GLOB_GRAPHQL],
-      languageOptions: {
-        parser: parserPlain,
-      },
-      name: "kirklin/formatter/graphql",
-      rules: {
-        "format/prettier": [
-          "error",
-          mergePrettierOptions(prettierOptions, {
-            parser: "graphql",
-          }),
-        ],
-      },
-    });
+    configs.push(buildGraphqlConfig(prettierOptions));
   }
 
   return configs;
