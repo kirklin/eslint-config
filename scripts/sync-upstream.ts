@@ -18,6 +18,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { parsePnpmWorkspaceYaml } from "pnpm-workspace-yaml";
 import { syncConfig } from "./sync-config";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -39,6 +40,10 @@ function success(msg: string) {
 
 function run(cmd: string, cwd?: string): string {
   return execSync(cmd, { cwd: cwd ?? ROOT, encoding: "utf-8", stdio: "pipe" }).trim();
+}
+
+function exec(cmd: string, env: Record<string, string> = {}): void {
+  execSync(cmd, { cwd: ROOT, env: { ...process.env, ...env }, stdio: "inherit" });
 }
 
 // ── 1. Parse args ────────────────────────────────────────────────────────
@@ -76,10 +81,11 @@ function fetchUpstream(ref: string): void {
   // the local branch in the temp clone stays stale after `git fetch`.
   const checkoutRef = ref === syncConfig.upstream.branch ? `origin/${ref}` : ref;
   log(`Checking out ref: ${checkoutRef}`);
-  run(`git checkout ${checkoutRef} -- .`, UPSTREAM_DIR);
+  // Leave exactly the ref's tree, so files upstream deleted are not copied back
+  run(`git checkout --force --detach ${checkoutRef}`, UPSTREAM_DIR);
+  run("git clean -ffdx", UPSTREAM_DIR);
 
-  // Show what we checked out (HEAD stays stale — log the ref itself)
-  const commitInfo = run(`git log -1 --oneline ${checkoutRef}`, UPSTREAM_DIR);
+  const commitInfo = run("git log -1 --oneline HEAD", UPSTREAM_DIR);
   success(`Upstream at: ${commitInfo}`);
 }
 
@@ -99,7 +105,8 @@ function copyFiles(): string[] {
 
     const stat = fs.statSync(src);
     if (stat.isDirectory()) {
-      // Copy entire directory
+      // Mirror the directory, so files upstream deleted are removed here too
+      fs.rmSync(dest, { force: true, recursive: true });
       copyDirRecursive(src, dest, copiedFiles, syncPath);
     } else {
       // Copy single file
@@ -637,8 +644,48 @@ function mergeWorkspaceYaml(): void {
     }
   }
 
+  content = adaptUpdateSettings(content);
+
   fs.writeFileSync(ourPath, content, "utf-8");
   success("Merged pnpm-workspace.yaml");
+}
+
+/**
+ * pnpm before 11.16 does not know the `update` setting, and with it present
+ * `pnpm install` acts like `pnpm update`: every catalog entry is raised to the
+ * newest version its range allows and package.json specifiers are rewritten.
+ * While our packageManager is older, upstream's `update.ignoreDeps` becomes
+ * `updateConfig.ignoreDependencies`, which only matches package names.
+ */
+function adaptUpdateSettings(content: string): string {
+  const { packageManager } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf-8"));
+  const pnpmVersion = extractSemver(packageManager);
+  if (!pnpmVersion) {
+    throw new Error(`Cannot read the pnpm version from packageManager "${packageManager}"`);
+  }
+  if (compareSemver(pnpmVersion, [11, 16, 0]) >= 0) {
+    return content;
+  }
+
+  const workspace = parsePnpmWorkspaceYaml(content);
+  const document = workspace.getDocument();
+  const update: { ignoreDeps?: string[] } | undefined = document.toJSON().update;
+  if (!update) {
+    return content;
+  }
+
+  const { ignoreDeps = [], ...unsupported } = update;
+  if (Object.keys(unsupported).length > 0) {
+    throw new Error(`No pnpm ${pnpmVersion.join(".")} equivalent for upstream update settings: ${Object.keys(unsupported).join(", ")}`);
+  }
+
+  document.delete("update");
+  if (ignoreDeps.length > 0) {
+    const names = new Set(ignoreDeps.map(dep => dep.replace(/(?<=.)@.*/, "")));
+    document.setIn(["updateConfig", "ignoreDependencies"], [...names]);
+  }
+  success(`Moved upstream update.ignoreDeps to updateConfig for pnpm ${pnpmVersion.join(".")}`);
+  return workspace.toString();
 }
 
 /**
@@ -701,80 +748,54 @@ function compareSemver(a: number[], b: number[]): number {
 
 function runPnpmInstall(): void {
   log("Running pnpm install to update dependencies...");
-  try {
-    run("pnpm install --no-frozen-lockfile", ROOT);
-    success("pnpm install completed");
-  } catch {
-    warn("pnpm install had issues — you may need to run it manually");
-  }
+  exec("pnpm install --no-frozen-lockfile");
+  success("pnpm install completed");
 }
 
 function runEslintFix(): void {
   log("Running eslint --fix to unify code style...");
-  try {
-    run("npx eslint --fix src/ scripts/typegen.ts scripts/versiongen.ts test/ fixtures/eslint.config.ts tsdown.config.ts vitest.config.ts", ROOT);
-    success("eslint --fix completed");
-  } catch {
-    // eslint --fix may exit with non-zero if some issues can't be auto-fixed
-    warn("eslint --fix completed with some unfixable issues (this is normal)");
-  }
+  exec("npx eslint --fix src/ scripts/typegen.ts scripts/versiongen.ts test/ fixtures/eslint.config.ts tsdown.config.ts vitest.config.ts package.json pnpm-workspace.yaml");
+  success("eslint --fix completed");
 }
 
 // ── 9. Build ─────────────────────────────────────────────────────────────
 
 function runBuild(): void {
   log("Building project...");
-  try {
-    run("pnpm build", ROOT);
-    success("Build completed");
-  } catch {
-    warn("Build failed — check output above");
-  }
+  exec("pnpm build");
+  success("Build completed");
 }
 
 // ── 10. Update test snapshots ────────────────────────────────────────────
 
 function runTestUpdate(): void {
   log("Updating test snapshots...");
-  try {
-    // Run all tests except api.test.ts first (api uses guardStaleBuild which
-    // fails if other tests modify snapshot files during the same vitest run)
-    run("pnpm vitest run --exclude test/api.test.ts -u", ROOT);
-    // Rebuild after snapshot changes (guardStaleBuild needs fresh build)
-    run("pnpm build", ROOT);
-    // Then run api tests
-    run("pnpm vitest run test/api.test.ts -u", ROOT);
-    success("Test snapshots updated");
-  } catch {
-    warn("Test snapshot update had issues (will rebuild and verify)");
-  }
+  // Run all tests except api.test.ts first (api uses guardStaleBuild which
+  // fails if other tests modify snapshot files during the same vitest run)
+  exec("pnpm vitest run --exclude test/api.test.ts -u");
+  // Rebuild after snapshot changes (guardStaleBuild needs fresh build)
+  exec("pnpm build");
+  // Then run api tests. The snapshot on disk is upstream's copy, which tsnapi
+  // reads as a breaking change of our API and refuses to overwrite
+  exec("pnpm vitest run test/api.test.ts -u", { TSNAPI_ALLOW_BREAKING: "1" });
+  success("Test snapshots updated");
 }
 
 // ── 11. Final verification ───────────────────────────────────────────────
 
-function runFinalVerification(): boolean {
+function runFinalVerification(): void {
   log("Running final verification (rebuild + test)...");
-  try {
-    run("pnpm build", ROOT);
-    run("pnpm test", ROOT);
-    success("All tests passed!");
-    return true;
-  } catch {
-    warn("Final verification failed — review test output above");
-    return false;
-  }
+  exec("pnpm build");
+  exec("pnpm vitest run");
+  success("All tests passed!");
 }
 
 // ── 12. Print summary ────────────────────────────────────────────────────
 
-function printSummary(verified: boolean): void {
+function printSummary(): void {
   console.log("");
   log("═══════════════════════════════════════════════════════════");
-  if (verified) {
-    log("  ✅ Sync complete! Build + test passed.");
-  } else {
-    log("  ⚠ Sync complete but verification had issues.");
-  }
+  log("  ✅ Sync complete! Build + test passed.");
   log("");
   log("  Review changes with:");
   log("    git diff --stat");
@@ -836,10 +857,10 @@ async function main(): Promise<void> {
   runTestUpdate();
 
   // Step 12: Rebuild + test verification
-  const verified = runFinalVerification();
+  runFinalVerification();
 
   // Step 13: Summary
-  printSummary(verified);
+  printSummary();
 }
 
 main().catch((err) => {
