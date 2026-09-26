@@ -20,6 +20,7 @@ export default kirklin(
       },
     },
     formatters: true,
+    perfectionist: true,
     pnpm: true,
     type: "lib",
     jsx: {

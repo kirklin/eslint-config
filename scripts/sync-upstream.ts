@@ -741,7 +741,7 @@ function runPnpmInstall(): void {
 
 function runEslintFix(): void {
   log("Running eslint --fix to unify code style...");
-  exec("npx eslint --fix src/ scripts/typegen.ts scripts/versiongen.ts test/ fixtures/eslint.config.ts tsdown.config.ts vitest.config.ts package.json pnpm-workspace.yaml");
+  exec("npx eslint --fix src/ scripts/typegen.ts scripts/versiongen.ts test/ fixtures/eslint.config.ts bin/ .github/ eslint.config.ts tsdown.config.ts vitest.config.ts package.json pnpm-workspace.yaml");
   success("eslint --fix completed");
 }
 

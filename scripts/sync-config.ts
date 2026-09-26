@@ -54,8 +54,12 @@ export const syncConfig: SyncConfig = {
     "src/",
     "test/",
     "fixtures/",
+    "bin/",
+    ".github/",
     "scripts/typegen.ts",
     "scripts/versiongen.ts",
+    ".gitignore",
+    "eslint.config.ts",
     "tsconfig.json",
     "tsdown.config.ts",
     "vitest.config.ts",
@@ -237,6 +241,14 @@ export const syncConfig: SyncConfig = {
           find: "test: {",
           replace: "test: {\n    exclude: ['.sync-upstream/**', 'node_modules/**'],",
         },
+      ],
+    },
+
+    // ── .gitignore: ignore .sync-upstream ──
+    {
+      file: ".gitignore",
+      replacements: [
+        { find: ".eslint-config-inspector", replace: ".eslint-config-inspector\n.sync-upstream" },
       ],
     },
 
