@@ -319,7 +319,5 @@ export const syncConfig: SyncConfig = {
     "@antfu/eslint-config": "@kirklin/eslint-config",
   },
 
-  // pnpm rejects tinyexec@1.2.2 under trustPolicy no-downgrade
-  // (earlier versions had trusted publisher, this one only provenance).
-  workspaceTrustPolicyExclude: ["tinyexec@1.2.2"],
+  workspaceTrustPolicyExclude: [],
 };

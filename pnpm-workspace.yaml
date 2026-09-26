@@ -9,7 +9,6 @@ minimumReleaseAgeExclude:
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
-  - tinyexec@1.2.2
   - cached-factory@0.1.0
 
 strictPeerDependencies: false
