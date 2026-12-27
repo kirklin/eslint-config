@@ -550,6 +550,17 @@ function mergePackageJson(): void {
   }
   merged.scripts = Object.fromEntries(scriptEntries);
 
+  // Turn peers our defaults need into dependencies
+  for (const name of syncConfig.peersToDependencies) {
+    if (!merged.peerDependencies[name] || !merged.devDependencies[name]) {
+      throw new Error(`${name} is no longer an upstream peer dependency`);
+    }
+    merged.dependencies[name] = merged.devDependencies[name];
+    delete merged.devDependencies[name];
+    delete merged.peerDependencies[name];
+    delete merged.peerDependenciesMeta[name];
+  }
+
   // Apply dependency name replacements
   for (const depField of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const) {
     if (!merged[depField]) {

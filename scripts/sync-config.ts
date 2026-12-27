@@ -31,6 +31,8 @@ export interface SyncConfig {
   customizations: FileCustomization[];
   packageJsonOverrides: Record<string, any>;
   packageJsonDepReplacements: Record<string, string>;
+  /** Optional peers of upstream that our defaults need installed */
+  peersToDependencies: string[];
   extraScripts: Record<string, string>;
   removeFromPackageJson: {
     scripts: string[];
@@ -299,6 +301,9 @@ export const syncConfig: SyncConfig = {
     "eslint-plugin-antfu": "eslint-plugin-kirklin",
     "@antfu/eslint-config": "@kirklin/eslint-config",
   },
+
+  // We turn erasableOnly on by default, which loads this plugin
+  peersToDependencies: ["eslint-plugin-erasable-syntax-only"],
 
   // Extra scripts we have that upstream doesn't
   extraScripts: {
