@@ -241,6 +241,17 @@ export const syncConfig: SyncConfig = {
       ],
     },
 
+    // ── fixtures.test.ts: run eslint without npx, which looks for it in the wrong folder on Windows ──
+    {
+      file: "test/fixtures.test.ts",
+      replacements: [
+        {
+          find: "x('npx', ['eslint', '.', '--fix'], {",
+          replace: "x(process.execPath, [resolve('node_modules/eslint/bin/eslint.js'), '.', '--fix'], {",
+        },
+      ],
+    },
+
     // ── .gitignore: ignore .sync-upstream ──
     {
       file: ".gitignore",

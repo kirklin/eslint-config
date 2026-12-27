@@ -152,7 +152,7 @@ export default kirklin(
 )
   `);
 
-    await x("npx", ["eslint", ".", "--fix"], {
+    await x(process.execPath, [resolve("node_modules/eslint/bin/eslint.js"), ".", "--fix"], {
       throwOnError: true,
       nodeOptions: {
         cwd: target,
