@@ -113,6 +113,7 @@ function readOurSources(): Map<string, string> {
 
 function copyFiles(): string[] {
   const copiedFiles: string[] = [];
+  const ownFiles = new Map(syncConfig.ownFiles.map(file => [file, fs.readFileSync(path.join(ROOT, file))]));
 
   for (const syncPath of syncConfig.syncPaths) {
     const src = path.join(UPSTREAM_DIR, syncPath);
@@ -134,6 +135,13 @@ function copyFiles(): string[] {
       fs.copyFileSync(src, dest);
       copiedFiles.push(syncPath);
     }
+  }
+
+  for (const [file, content] of ownFiles) {
+    if (fs.existsSync(path.join(ROOT, file))) {
+      throw new Error(`Upstream now has a file at the path of our own: ${file}`);
+    }
+    fs.writeFileSync(path.join(ROOT, file), content);
   }
 
   success(`Copied ${copiedFiles.length} files from upstream`);

@@ -27,6 +27,8 @@ export interface SyncConfig {
     tempDir: string;
   };
   syncPaths: string[];
+  /** Files upstream does not have, kept when their directory is mirrored */
+  ownFiles: string[];
   brandReplacements: Replacement[];
   customizations: FileCustomization[];
   packageJsonOverrides: Record<string, any>;
@@ -67,6 +69,11 @@ export const syncConfig: SyncConfig = {
     "tsconfig.json",
     "tsdown.config.ts",
     "vitest.config.ts",
+  ],
+
+  // ── Our own files inside the synced directories ──────────────────────
+  ownFiles: [
+    "test/switch-case-braces.test.ts",
   ],
 
   // ── Brand replacements ───────────────────────────────────────────────
@@ -146,6 +153,35 @@ export const syncConfig: SyncConfig = {
             "'kirklin/consistent-chaining': 'error',",
             "        'style/brace-style': ['error', '1tbs', { allowSingleLine: false }],",
             "        'style/member-delimiter-style': ['error', { multiline: { delimiter: 'semi' } }],",
+          ].join("\n"),
+        },
+
+        // Require braces in every `case`. The rule comes from unicorn and only supports JavaScript,
+        // so it gets an item of its own with `files`, ahead of the main one so `overrides` can turn it off
+        {
+          find: "import type { OptionsOverrides, StylisticConfig, TypedFlatConfigItem } from '../types'",
+          replace: "import type { OptionsComponentExts, OptionsOverrides, StylisticConfig, TypedFlatConfigItem } from '../types'\nimport { GLOB_SRC } from '../globs'",
+        },
+        { find: "import { pluginKirkLin } from '../plugins'", replace: "import { pluginKirkLin, pluginUnicorn } from '../plugins'" },
+        { find: "extends StylisticConfig, OptionsOverrides {", replace: "extends StylisticConfig, OptionsComponentExts, OptionsOverrides {" },
+        { find: "    braceStyle,\n", replace: "    braceStyle,\n    componentExts = [],\n" },
+        {
+          find: "  return [\n",
+          replace: [
+            "  return [",
+            "    // Goes first, so `overrides` can turn it off. The rule only supports JavaScript, hence `files`",
+            "    {",
+            // eslint-disable-next-line no-template-curly-in-string
+            "      files: [GLOB_SRC, ...componentExts.map(ext => `**/*.${ext}`)],",
+            "      name: 'kirklin/stylistic/switch-case-braces',",
+            "      plugins: {",
+            "        unicorn: pluginUnicorn,",
+            "      },",
+            "      rules: {",
+            "        'unicorn/switch-case-braces': ['error', 'always'],",
+            "      },",
+            "    },",
+            "",
           ].join("\n"),
         },
 
@@ -291,6 +327,19 @@ export const syncConfig: SyncConfig = {
         {
           find: /console\.log\((['"])(\[@kirklin\/eslint-config\])/g,
           replace: "console.warn($1$2",
+        },
+        // The component files switch-case-braces also covers
+        {
+          find: "        lessOpinionated: options.lessOpinionated,\n",
+          replace: [
+            "        componentExts: [",
+            "          ...componentExts,",
+            "          ...enableSvelte ? ['svelte'] : [],",
+            "          ...enableAstro ? ['astro'] : [],",
+            "        ],",
+            "        lessOpinionated: options.lessOpinionated,",
+            "",
+          ].join("\n"),
         },
       ],
     },
