@@ -249,6 +249,11 @@ export function kirklin(
     configs.push(
       stylistic({
         ...stylisticOptions,
+        componentExts: [
+          ...componentExts,
+          ...enableSvelte ? ["svelte"] : [],
+          ...enableAstro ? ["astro"] : [],
+        ],
         lessOpinionated: options.lessOpinionated,
         overrides: getOverrides(options, "stylistic"),
       }),

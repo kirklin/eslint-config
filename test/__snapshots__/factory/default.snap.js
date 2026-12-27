@@ -425,6 +425,19 @@
     ],
   },
   {
+    "files": [
+      "**/*.?([cm])[jt]s?(x)",
+      "**/*.vue",
+    ],
+    "name": "kirklin/stylistic/switch-case-braces",
+    "plugins": [
+      "unicorn",
+    ],
+    "rules": [
+      "unicorn/switch-case-braces",
+    ],
+  },
+  {
     "ignores": [
       "**/*.md",
     ],

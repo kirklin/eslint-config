@@ -1,5 +1,6 @@
-import type { OptionsOverrides, StylisticConfig, TypedFlatConfigItem } from "../types";
-import { pluginKirkLin } from "../plugins";
+import type { OptionsComponentExts, OptionsOverrides, StylisticConfig, TypedFlatConfigItem } from "../types";
+import { GLOB_SRC } from "../globs";
+import { pluginKirkLin, pluginUnicorn } from "../plugins";
 import { interopDefault } from "../utils";
 
 export const StylisticConfigDefaults: StylisticConfig = {
@@ -11,7 +12,7 @@ export const StylisticConfigDefaults: StylisticConfig = {
   semi: true,
 };
 
-export interface StylisticOptions extends StylisticConfig, OptionsOverrides {
+export interface StylisticOptions extends StylisticConfig, OptionsComponentExts, OptionsOverrides {
   lessOpinionated?: boolean;
 }
 
@@ -20,6 +21,7 @@ export async function stylistic(
 ): Promise<TypedFlatConfigItem[]> {
   const {
     braceStyle,
+    componentExts = [],
     experimental,
     indent,
     jsx,
@@ -45,6 +47,17 @@ export async function stylistic(
   }) as TypedFlatConfigItem;
 
   return [
+    // Goes first, so `overrides` can turn it off. The rule only supports JavaScript, hence `files`
+    {
+      files: [GLOB_SRC, ...componentExts.map(ext => `**/*.${ext}`)],
+      name: "kirklin/stylistic/switch-case-braces",
+      plugins: {
+        unicorn: pluginUnicorn,
+      },
+      rules: {
+        "unicorn/switch-case-braces": ["error", "always"],
+      },
+    },
     {
       name: "kirklin/stylistic/rules",
       plugins: {

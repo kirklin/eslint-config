@@ -31,7 +31,7 @@ export async function updatePackageJson(result: PromptResult): Promise<void> {
   if (result.extra.length) {
     result.extra.forEach((item: ExtraLibrariesOption) => {
       switch (item) {
-        case "formatter":
+        case "formatter": {
           ([
             ...dependenciesMap.formatter,
             ...(result.frameworks.includes("astro") ? dependenciesMap.formatterAstro : []),
@@ -43,12 +43,14 @@ export async function updatePackageJson(result: PromptResult): Promise<void> {
             addedPackages.push(f);
           });
           break;
-        case "unocss":
+        }
+        case "unocss": {
           dependenciesMap.unocss.forEach((f) => {
             devDependencies[f] = versionsMap[f as keyof typeof versionsMap];
             addedPackages.push(f);
           });
           break;
+        }
       }
     });
   }
