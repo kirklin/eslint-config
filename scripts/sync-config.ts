@@ -208,8 +208,6 @@ export const syncConfig: SyncConfig = {
         { find: "braceStyle = 'stroustrup'", replace: "braceStyle = '1tbs'" },
         // brace-style: upstream now uses variable braceStyle, just override allowSingleLine
         { find: "'vue/brace-style': ['error', braceStyle, { allowSingleLine: true }]", replace: "'vue/brace-style': ['error', braceStyle, { allowSingleLine: false }]" },
-        // allowAllPropertiesOnSameLine → allowMultiplePropertiesPerLine (our naming)
-        { find: "allowAllPropertiesOnSameLine", replace: "allowMultiplePropertiesPerLine" },
         // Add component-api-style and expand component-name-in-template-casing
         {
           find: "'vue/component-name-in-template-casing': ['error', 'PascalCase'],",
@@ -222,14 +220,6 @@ export const syncConfig: SyncConfig = {
             "        }],",
           ].join("\n"),
         },
-      ],
-    },
-
-    // ── jsonc.ts: property name ──
-    {
-      file: "src/configs/jsonc.ts",
-      replacements: [
-        { find: "allowAllPropertiesOnSameLine", replace: "allowMultiplePropertiesPerLine" },
       ],
     },
 
