@@ -817,6 +817,31 @@ async function foo(msg: string): void {
 
 命令注释通常是一次性的，一旦转换完成，它们将被一并移除。
 
+### 在 Monorepo 中区分项目类型
+
+`type` 是 `kirklin()` 工厂函数的选项，不是 ESLint 平面配置或组合器覆盖中的属性。如果应用和库共用一份配置，请保留 `type: "app"`，再为库文件单独覆盖规则：
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin(
+  { type: "app" },
+  {
+    files: ["packages/libs/**/*.?([cm])ts", "packages/libs/**/*.?([cm])tsx"],
+    rules: {
+      "ts/explicit-function-return-type": ["error", {
+        allowExpressions: true,
+        allowHigherOrderFunctions: true,
+        allowIIFEs: true,
+      }],
+    },
+  },
+);
+```
+
+这样只有选中的库文件必须显式声明函数返回类型，其他文件仍按应用处理。请根据您的工作区调整路径。
+
 ### 类型感知规则
 
 您可以通过将选项对象传递给`typescript`配置来选择启用[类型感知规则](https://typescript-eslint.io/linting/typed-linting/)：
@@ -828,6 +853,21 @@ import kirklin from "@kirklin/eslint-config";
 export default kirklin({
   typescript: {
     tsconfigPath: "tsconfig.json",
+  },
+});
+```
+
+类型感知规则默认只作用于 TypeScript 和 TSX 文件。Vue 文件默认不包含在内，因为类型感知检查会明显增加耗时。如需对 Vue 文件启用，请开启 Vue 支持，并在保留 TypeScript 和 TSX 匹配模式的同时，将 Vue 文件加入 `filesTypeAware`：
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin({
+  vue: true,
+  typescript: {
+    tsconfigPath: "tsconfig.json",
+    filesTypeAware: ["**/*.?([cm])ts", "**/*.?([cm])tsx", "**/*.vue"],
   },
 });
 ```

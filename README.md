@@ -840,6 +840,31 @@ async function foo(msg: string): void {
 
 The command comments are usually one-off and will be removed along with the transformation.
 
+### Different Project Types in a Monorepo
+
+`type` is an option of the `kirklin()` factory, not a property of an ESLint flat config or a composer override. To share an application config with library packages, keep `type: "app"` and add a file-scoped rule override for the libraries:
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin(
+  { type: "app" },
+  {
+    files: ["packages/libs/**/*.?([cm])ts", "packages/libs/**/*.?([cm])tsx"],
+    rules: {
+      "ts/explicit-function-return-type": ["error", {
+        allowExpressions: true,
+        allowHigherOrderFunctions: true,
+        allowIIFEs: true,
+      }],
+    },
+  },
+);
+```
+
+This requires explicit function return types in the selected library files and keeps the application behavior elsewhere. Adjust the paths to match your workspace.
+
 ### Type Aware Rules
 
 You can optionally enable the [type aware rules](https://typescript-eslint.io/linting/typed-linting/) by passing the options object to the `typescript` config:
@@ -851,6 +876,21 @@ import kirklin from "@kirklin/eslint-config";
 export default kirklin({
   typescript: {
     tsconfigPath: "tsconfig.json",
+  },
+});
+```
+
+Type aware rules apply to TypeScript and TSX files by default. Vue files are excluded because type aware linting can substantially increase lint time. To opt in for Vue files, enable Vue support and add them to `filesTypeAware`, keeping the TypeScript and TSX patterns:
+
+```js
+// eslint.config.js
+import kirklin from "@kirklin/eslint-config";
+
+export default kirklin({
+  vue: true,
+  typescript: {
+    tsconfigPath: "tsconfig.json",
+    filesTypeAware: ["**/*.?([cm])ts", "**/*.?([cm])tsx", "**/*.vue"],
   },
 });
 ```
