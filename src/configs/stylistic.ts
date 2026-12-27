@@ -54,12 +54,6 @@ export async function stylistic(
       rules: {
         ...config.rules,
 
-        ...experimental
-          ? {}
-          : {
-              "kirklin/consistent-list-newline": "error",
-            },
-
         "kirklin/consistent-chaining": "error",
         "kirklin/consistent-list-newline": "error",
         "style/brace-style": ["error", "1tbs", { allowSingleLine: false }],

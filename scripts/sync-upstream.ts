@@ -578,6 +578,14 @@ function mergePackageJson(): void {
     merged[depField] = sortObjectKeys(merged[depField]);
   }
 
+  // Widen peer ranges
+  for (const [name, { ours, upstream }] of Object.entries(syncConfig.peerDependencyRanges)) {
+    if (merged.peerDependencies[name] !== upstream) {
+      throw new Error(`Upstream peer range of ${name} is now ${merged.peerDependencies[name]}, expected ${upstream}`);
+    }
+    merged.peerDependencies[name] = ours;
+  }
+
   // Remove upstream-only devDependencies
   for (const dep of syncConfig.removeFromPackageJson.devDependencies) {
     if (merged.devDependencies?.[dep]) {
@@ -610,6 +618,9 @@ function mergeWorkspaceYaml(): void {
 
   // Apply dependency name replacements
   for (const [oldName, newName] of Object.entries(syncConfig.workspaceDepReplacements)) {
+    // List entries pinned to a version, as in minimumReleaseAgeExclude, name an
+    // upstream release that our package does not have
+    content = content.replace(new RegExp(`^ *- ['"]?${oldName}@.*\\n`, "gm"), "");
     // Replace both quoted and unquoted forms
     content = content.replaceAll(oldName, newName);
   }

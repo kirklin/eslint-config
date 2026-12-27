@@ -31,6 +31,8 @@ export interface SyncConfig {
   customizations: FileCustomization[];
   packageJsonOverrides: Record<string, any>;
   packageJsonDepReplacements: Record<string, string>;
+  /** Upstream peer ranges to widen, keyed by package name */
+  peerDependencyRanges: Record<string, { upstream: string; ours: string }>;
   /** Optional peers of upstream that our defaults need installed */
   peersToDependencies: string[];
   extraScripts: Record<string, string>;
@@ -137,12 +139,11 @@ export const syncConfig: SyncConfig = {
         { find: "braceStyle: 'stroustrup'", replace: "braceStyle: '1tbs'" },
 
         // Add extra rules after 'kirklin/consistent-chaining': 'error',
-        // We add: consistent-list-newline, brace-style, member-delimiter-style
+        // We add: brace-style, member-delimiter-style
         {
           find: "'kirklin/consistent-chaining': 'error',",
           replace: [
             "'kirklin/consistent-chaining': 'error',",
-            "        'kirklin/consistent-list-newline': 'error',",
             "        'style/brace-style': ['error', '1tbs', { allowSingleLine: false }],",
             "        'style/member-delimiter-style': ['error', { multiline: { delimiter: 'semi' } }],",
           ].join("\n"),
@@ -150,6 +151,10 @@ export const syncConfig: SyncConfig = {
 
         // Replace kirklin/curly (plugin doesn't have it) with builtin curly
         { find: "'kirklin/curly': 'error',", replace: "'curly': ['error', 'all']," },
+
+        // We leave out upstream's reasonable-newline: its line breaks make code too tall,
+        // and no option keeps `["error", { ... }]` on one line
+        { find: /^\s*'kirklin\/reasonable-newline': 'error',\n/m, replace: "" },
       ],
     },
 
@@ -209,7 +214,7 @@ export const syncConfig: SyncConfig = {
         // braceStyle default: 1tbs instead of upstream's stroustrup
         { find: "braceStyle = 'stroustrup'", replace: "braceStyle = '1tbs'" },
         // brace-style: upstream now uses variable braceStyle, just override allowSingleLine
-        { find: "'vue/brace-style': ['error', braceStyle, { allowSingleLine: true }]", replace: "'vue/brace-style': ['error', braceStyle, { allowSingleLine: false }]" },
+        { find: /('vue\/brace-style': \[\s*'error',\s*braceStyle,\s*\{ allowSingleLine: )true/, replace: "$1false" },
         // Add component-api-style and expand component-name-in-template-casing
         {
           find: "'vue/component-name-in-template-casing': ['error', 'PascalCase'],",
@@ -300,6 +305,12 @@ export const syncConfig: SyncConfig = {
   packageJsonDepReplacements: {
     "eslint-plugin-antfu": "eslint-plugin-kirklin",
     "@antfu/eslint-config": "@kirklin/eslint-config",
+  },
+
+  // Upstream's CLI installs these newer majors, which its own peer ranges reject
+  peerDependencyRanges: {
+    "eslint-plugin-solid": { upstream: "^0.17.0", ours: "^0.17.0 || ^0.18.0" },
+    "prettier-plugin-astro": { upstream: "^0.14.0", ours: "^0.14.0 || ^1.0.0" },
   },
 
   // We turn erasableOnly on by default, which loads this plugin

@@ -61,11 +61,11 @@
     "eslint-plugin-jsx-a11y": ">=6.10.2",
     "eslint-plugin-react-refresh": "^0.5.0",
     "eslint-plugin-slop": ">=0.1.1",
-    "eslint-plugin-solid": "^0.17.0",
+    "eslint-plugin-solid": "^0.17.0 || ^0.18.0",
     "eslint-plugin-sonarjs": ">=4.0.0",
     "eslint-plugin-svelte": ">=2.35.1",
     "eslint-plugin-vuejs-accessibility": "^2.4.1",
-    "prettier-plugin-astro": "^0.14.0",
+    "prettier-plugin-astro": "^0.14.0 || ^1.0.0",
     "prettier-plugin-slidev": "^1.0.5",
     "svelte-eslint-parser": ">=0.37.0"
   },
