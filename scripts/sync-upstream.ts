@@ -12,6 +12,7 @@
  *   5. Merges package.json (preserves our brand fields)
  *   6. Merges pnpm-workspace.yaml (takes higher dep versions)
  *   7. Runs eslint --fix to unify code style
+ *   8. Puts back our line breaks where the code itself did not change
  */
 
 /* eslint-disable sonarjs/cognitive-complexity */
@@ -21,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { parsePnpmWorkspaceYaml } from "pnpm-workspace-yaml";
+import { keepLayout } from "./keep-layout";
 import { syncConfig } from "./sync-config";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -89,6 +91,22 @@ function fetchUpstream(ref: string): void {
 
   const commitInfo = run("git log -1 --oneline HEAD", UPSTREAM_DIR);
   success(`Upstream at: ${commitInfo}`);
+}
+
+// ── 2.5. Remember our layout ─────────────────────────────────────────────
+
+/** Reads the TypeScript sources that are about to be overwritten, keyed by path */
+function readOurSources(): Map<string, string> {
+  const files = run("git ls-files --cached --others --exclude-standard").split("\n");
+  const sources = files.filter(file =>
+    file.endsWith(".ts")
+    && !file.endsWith(".d.ts")
+    // Lint input and expected output, where the layout is what is being tested
+    && !file.startsWith("fixtures/")
+    && syncConfig.syncPaths.some(syncPath => syncPath.endsWith("/") ? file.startsWith(syncPath) : file === syncPath)
+    && fs.existsSync(path.join(ROOT, file)),
+  );
+  return new Map(sources.map(file => [file, fs.readFileSync(path.join(ROOT, file), "utf-8")]));
 }
 
 // ── 3. Copy files ────────────────────────────────────────────────────────
@@ -767,6 +785,29 @@ function runEslintFix(): void {
   success("eslint --fix completed");
 }
 
+// ── 8.5. Restore our layout ──────────────────────────────────────────────
+
+function restoreLayout(ourSources: Map<string, string>): void {
+  let restoredFiles = 0;
+
+  for (const [file, ours] of ourSources) {
+    const filePath = path.join(ROOT, file);
+    // Upstream deleted the file
+    if (!fs.existsSync(filePath)) {
+      continue;
+    }
+
+    const theirs = fs.readFileSync(filePath, "utf-8");
+    const content = keepLayout(ours, theirs);
+    if (content !== theirs) {
+      fs.writeFileSync(filePath, content, "utf-8");
+      restoredFiles++;
+    }
+  }
+
+  success(`Restored our layout in ${restoredFiles} files`);
+}
+
 // ── 9. Build ─────────────────────────────────────────────────────────────
 
 function runBuild(): void {
@@ -835,7 +876,8 @@ async function main(): Promise<void> {
   // Step 1: Fetch upstream
   fetchUpstream(ref);
 
-  // Step 2: Copy files
+  // Step 2: Remember our layout, then copy files
+  const ourSources = readOurSources();
   const copiedFiles = copyFiles();
 
   // Step 3: Brand replacements
@@ -856,7 +898,9 @@ async function main(): Promise<void> {
   // Step 8: Install updated dependencies
   runPnpmInstall();
 
-  // Step 9: Run eslint --fix
+  // Step 9: Run eslint --fix, put our line breaks back, and fix the indentation around them
+  runEslintFix();
+  restoreLayout(ourSources);
   runEslintFix();
 
   // Step 10: Build
