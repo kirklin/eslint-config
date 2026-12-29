@@ -193,8 +193,8 @@ catalogs:
       specifier: ^3.4.2
       version: 3.4.2
     eslint-plugin-kirklin:
-      specifier: ^5.0.0
-      version: 5.0.0
+      specifier: ^5.0.1
+      version: 5.0.1
     eslint-plugin-n:
       specifier: ^18.5.0
       version: 18.6.0
@@ -320,7 +320,7 @@ importers:
         version: 3.4.2(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-kirklin:
         specifier: catalog:prod
-        version: 5.0.0(eslint@10.17.0(jiti@2.7.0))
+        version: 5.0.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-n:
         specifier: catalog:prod
         version: 18.6.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
@@ -2659,8 +2659,8 @@ packages:
     peerDependencies:
       eslint: ^10.13.0
 
-  eslint-plugin-kirklin@5.0.0:
-    resolution: {integrity: sha512-SKpoBUMs/7WdsjPXHLhD2z8gr/r8jYBUYv7o0UxDACzJArUjsEjR/hsUDgndfGBc9sPGFAp7AfWSTu2C0KKj9g==}
+  eslint-plugin-kirklin@5.0.1:
+    resolution: {integrity: sha512-EQoZ2x8A9Mi8tAWyV9X+6C1PWEuQ1Oa2kZfggGWOriyZOSebBQJqPYoSGdVQJs+4cZEz3gkzqnT1JYYEimEhVg==}
     peerDependencies:
       eslint: ^10.13.0
 
@@ -6565,7 +6565,7 @@ snapshots:
       safe-regex-test: 1.1.0
       string.prototype.includes: 2.0.1
 
-  eslint-plugin-kirklin@5.0.0(eslint@10.17.0(jiti@2.7.0)):
+  eslint-plugin-kirklin@5.0.1(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)
 
